@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Mango Lab · Hyderabad</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400;1,600&family=DM+Sans:wght@200;300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{--gold:#D4A535;--gold-light:#E8C060;--gold-pale:#F5E6C8;--obsidian:#080705;--dark:#0f0c06;--cream:#F9F4EC;--text:#1a1208;}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--obsidian);color:var(--cream);font-family:'DM Sans',sans-serif;overflow-x:hidden;cursor:none;}
+.cursor{width:8px;height:8px;background:var(--gold);border-radius:50%;position:fixed;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:transform 0.1s;}
+.cursor-ring{width:36px;height:36px;border:1px solid rgba(212,165,53,0.35);border-radius:50%;position:fixed;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:width 0.3s,height 0.3s,opacity 0.3s;}
+#bg-canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;}
+.particle{position:fixed;width:2px;height:2px;background:var(--gold);border-radius:50%;pointer-events:none;z-index:1;opacity:0;animation:floatUp var(--dur,8s) ease-in infinite;animation-delay:var(--delay,0s);left:var(--x,50%);}
+@keyframes floatUp{0%{opacity:0;transform:translateY(100vh) scale(0)}10%{opacity:0.5}90%{opacity:0.1}100%{opacity:0;transform:translateY(-20px) scale(1.5)}}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:28px 70px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(180deg,rgba(8,7,5,0.9) 0%,transparent 100%);}
+.nav-logo{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:300;letter-spacing:6px;text-transform:uppercase;color:var(--gold-pale);}
+.nav-logo em{font-style:italic;color:var(--gold);}
+.nav-links{display:flex;gap:40px;list-style:none;}
+.nav-links a{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:#444;text-decoration:none;transition:color 0.3s;}
+.nav-links a:hover{color:var(--gold);}
+.nav-btn{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--gold);border:1px solid rgba(212,165,53,0.3);padding:9px 22px;text-decoration:none;transition:all 0.3s;}
+.nav-btn:hover{background:var(--gold);color:var(--obsidian);}
+
+/* HERO */
+#hero{position:relative;height:100vh;display:flex;align-items:center;justify-content:center;z-index:1;overflow:hidden;}
+.hero-content{text-align:center;z-index:2;opacity:0;animation:rise 2s ease forwards 0.5s;}
+@keyframes rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:translateY(0)}}
+.hero-badge{display:inline-flex;align-items:center;gap:10px;border:1px solid rgba(212,165,53,0.2);padding:8px 22px;margin-bottom:44px;background:rgba(212,165,53,0.04);}
+.h-dot{width:6px;height:6px;background:var(--gold);border-radius:50%;animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.2}}
+.h-badge-text{font-size:9px;letter-spacing:4px;text-transform:uppercase;color:var(--gold);font-weight:300;}
+.hero-the{display:block;font-family:'Cormorant Garamond',serif;font-size:15px;font-weight:300;letter-spacing:14px;text-transform:uppercase;font-style:italic;color:rgba(212,165,53,0.45);}
+.hero-mango{display:block;font-family:'Cormorant Garamond',serif;font-size:clamp(90px,15vw,178px);font-weight:300;letter-spacing:0.14em;text-transform:uppercase;background:linear-gradient(135deg,#8B6914 0%,#D4A535 40%,#F5E6C8 65%,#D4A535 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:0.85;filter:drop-shadow(0 0 50px rgba(212,165,53,0.12));}
+.hero-rule{display:flex;align-items:center;justify-content:center;gap:16px;margin:18px 0 14px;}
+.hr-line{width:70px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);}
+.hr-diamond{width:5px;height:5px;background:var(--gold);transform:rotate(45deg);box-shadow:0 0 10px var(--gold);}
+.hero-lab{display:block;font-family:'DM Sans',sans-serif;font-size:clamp(11px,1.3vw,16px);font-weight:200;letter-spacing:18px;text-transform:uppercase;color:#2a2010;}
+.hero-tagline{font-family:'Cormorant Garamond',serif;font-size:18px;font-style:italic;color:#2a2010;margin-top:32px;letter-spacing:1px;}
+.scroll-hint{position:absolute;bottom:38px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;animation:bob 2s ease-in-out infinite;}
+@keyframes bob{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(8px)}}
+.scroll-hint-line{width:1px;height:48px;background:linear-gradient(180deg,var(--gold),transparent);}
+.scroll-hint-text{font-size:8px;letter-spacing:3px;text-transform:uppercase;color:#1a1208;}
+
+/* STORY */
+#story{background:var(--cream);color:var(--text);padding:130px 70px;position:relative;overflow:hidden;z-index:2;}
+#story::before{content:'"';position:absolute;top:-80px;right:-20px;font-family:'Cormorant Garamond',serif;font-size:500px;color:rgba(212,165,53,0.04);font-style:italic;pointer-events:none;line-height:1;}
+.story-wrap{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1fr 1.5fr;gap:90px;align-items:start;}
+.story-left{position:sticky;top:130px;}
+.story-num{font-family:'Cormorant Garamond',serif;font-size:130px;font-weight:300;color:rgba(212,165,53,0.1);line-height:1;margin-bottom:-25px;}
+.story-h{font-family:'Cormorant Garamond',serif;font-size:50px;font-weight:400;color:var(--text);line-height:1.1;letter-spacing:-1px;}
+.story-h em{font-style:italic;color:#8B6914;}
+.brothers{margin-top:36px;border:1px solid #e0d8c8;border-radius:4px;overflow:hidden;}
+.bro{display:flex;align-items:center;gap:16px;padding:20px 22px;background:#FBF7F0;border-bottom:1px solid #e8e0d0;transition:background 0.3s;}
+.bro:last-child{border-bottom:none;}
+.bro:hover{background:#F0E4D0;}
+.av{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;flex-shrink:0;}
+.av-p{background:linear-gradient(135deg,#C8952A,#E8B84B);color:#1a0e00;}
+.av-b{background:linear-gradient(135deg,#1a1208,#2a1f0e);color:var(--gold);border:1px solid #3a2a10;}
+.bro-name{font-family:'Cormorant Garamond',serif;font-size:19px;font-weight:600;color:var(--text);letter-spacing:0.3px;}
+.bro-role{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:#aaa;margin-top:2px;}
+.eyebrow{display:flex;align-items:center;gap:14px;margin-bottom:22px;}
+.ey-l{width:28px;height:1px;}
+.ey-t{font-size:9px;letter-spacing:4px;text-transform:uppercase;font-weight:300;}
+.sp{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:300;color:#555;line-height:1.9;margin-bottom:26px;}
+.sp strong{color:var(--text);font-weight:600;}
+.sp em{font-style:italic;color:#8B6914;}
+.pq{margin:44px 0;padding:22px 34px;border-left:3px solid var(--gold);background:rgba(212,165,53,0.04);}
+.pq-t{font-family:'Cormorant Garamond',serif;font-size:25px;font-style:italic;font-weight:300;color:#8B6914;line-height:1.55;}
+.pq-a{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:#bbb;margin-top:10px;}
+.story-tag{display:inline-flex;align-items:center;gap:10px;background:var(--text);color:var(--gold);padding:11px 22px;font-size:10px;letter-spacing:3px;text-transform:uppercase;margin-top:14px;}
+
+/* TIMELINE */
+#tl{background:var(--dark);padding:120px 70px;z-index:2;position:relative;}
+.tl-inner{max-width:880px;margin:0 auto;}
+.sec-title{font-family:'Cormorant Garamond',serif;font-size:52px;font-weight:300;color:var(--gold-pale);letter-spacing:-1px;margin-bottom:6px;}
+.sec-title em{font-style:italic;color:var(--gold);}
+.sec-sub{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:#2a2010;margin-bottom:64px;}
+.tl-list{display:flex;flex-direction:column;}
+.tl-item{display:grid;grid-template-columns:90px 1px 1fr;gap:0 28px;padding-bottom:48px;opacity:0;transform:translateX(-16px);transition:opacity 0.7s,transform 0.7s;}
+.tl-item.on{opacity:1;transform:none;}
+.tl-yr{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:300;color:var(--gold);text-align:right;padding-top:4px;letter-spacing:1px;}
+.tl-mid{display:flex;flex-direction:column;align-items:center;}
+.tl-dot{width:10px;height:10px;background:var(--gold);border-radius:50%;flex-shrink:0;margin-top:8px;box-shadow:0 0 14px rgba(212,165,53,0.5);}
+.tl-vl{flex:1;width:1px;background:linear-gradient(180deg,var(--gold),#111);min-height:60px;}
+.tl-ev{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:var(--gold-pale);letter-spacing:0.3px;padding-top:4px;}
+.tl-de{font-size:12px;color:#444;margin-top:6px;line-height:1.7;max-width:450px;}
+
+/* 3D SECTION */
+#three-sec{position:relative;height:480px;background:var(--obsidian);overflow:hidden;z-index:2;}
+#mango-canvas{position:absolute;inset:0;width:100%;height:100%;}
+.three-txt{position:relative;z-index:2;text-align:center;pointer-events:none;}
+.three-txt h3{font-family:'Cormorant Garamond',serif;font-size:clamp(36px,6vw,80px);font-weight:300;letter-spacing:0.15em;text-transform:uppercase;color:transparent;-webkit-text-stroke:1px rgba(212,165,53,0.25);}
+.three-txt p{font-size:10px;letter-spacing:5px;text-transform:uppercase;color:#1a1208;margin-top:10px;}
+
+/* MENU */
+#menu{background:var(--cream);color:var(--text);padding:120px 70px;z-index:2;position:relative;}
+.menu-inner{max-width:980px;margin:0 auto;}
+.menu-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:#ddd5c5;border:1px solid #ddd5c5;margin-top:50px;border-radius:4px;overflow:hidden;}
+.mi{background:#FBF7F0;padding:28px 30px;display:flex;justify-content:space-between;align-items:flex-start;gap:14px;transition:background 0.3s,transform 0.2s;transform-origin:center;}
+.mi:hover{background:#EDE0CC;transform:scale(1.015);}
+.mi-num{font-size:8px;letter-spacing:2px;color:var(--gold);margin-bottom:4px;}
+.mi-name{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600;color:var(--text);}
+.mi-tel{font-family:'Cormorant Garamond',serif;font-size:12px;font-style:italic;color:#C8A96E;margin-top:2px;opacity:0.7;}
+.mi-desc{font-size:10px;color:#999;margin-top:4px;line-height:1.5;max-width:270px;}
+.mi-price{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:var(--text);flex-shrink:0;}
+.mi-badge{font-size:7px;letter-spacing:2px;padding:2px 6px;border-radius:2px;text-transform:uppercase;display:block;text-align:center;margin-top:4px;}
+.bg{background:var(--gold);color:#1a0e00;}
+.bv{background:#1b4d1b;color:#7dd67d;}
+
+/* OPENING */
+#opening{background:var(--dark);padding:120px 70px;text-align:center;z-index:2;position:relative;}
+.open-yr{font-family:'Cormorant Garamond',serif;font-size:clamp(80px,18vw,220px);font-weight:300;line-height:0.85;letter-spacing:0.1em;background:linear-gradient(135deg,#181008 0%,#8B6914 25%,#D4A535 50%,#F5E6C8 70%,#D4A535 90%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;background-size:200%;animation:shimmer 4s ease-in-out infinite alternate;}
+@keyframes shimmer{from{background-position:0% 50%}to{background-position:100% 50%}}
+.open-label{font-size:10px;letter-spacing:5px;text-transform:uppercase;color:#2a2010;margin-bottom:16px;}
+.open-loc{font-family:'Cormorant Garamond',serif;font-size:22px;font-style:italic;color:#2a2010;margin-top:14px;}
+.prog{max-width:580px;margin:60px auto 0;}
+.prog-head{display:flex;justify-content:space-between;margin-bottom:12px;}
+.prog-label{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:#333;}
+.prog-amt{font-family:'Cormorant Garamond',serif;font-size:15px;color:var(--gold);}
+.prog-bg{height:3px;background:#0f0c06;border-radius:2px;overflow:hidden;position:relative;}
+.prog-fill{height:100%;background:linear-gradient(90deg,#8B6914,var(--gold),var(--gold-light));border-radius:2px;width:0%;animation:pFill 2.5s ease forwards 1s;}
+@keyframes pFill{to{width:28%;}}
+.prog-fill::after{content:'';position:absolute;right:0;top:-4px;width:11px;height:11px;background:var(--gold);border-radius:50%;box-shadow:0 0 14px var(--gold);}
+.prog-foot{display:flex;justify-content:space-between;margin-top:10px;}
+.prog-ft{font-size:8px;letter-spacing:2px;text-transform:uppercase;color:#222;}
+.notify-wrap{margin-top:70px;display:flex;flex-direction:column;align-items:center;gap:14px;}
+.notify-label{font-size:9px;letter-spacing:3px;color:#2a2010;text-transform:uppercase;}
+.notify-row{display:flex;border:1px solid #181208;overflow:hidden;}
+.notify-input{background:#0f0c06;border:none;outline:none;padding:14px 22px;font-family:'DM Sans',sans-serif;font-size:12px;color:var(--cream);width:270px;letter-spacing:1px;}
+.notify-input::placeholder{color:#1a1208;}
+.notify-btn{background:var(--gold);border:none;padding:14px 26px;font-family:'DM Sans',sans-serif;font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--obsidian);cursor:pointer;font-weight:500;transition:background 0.3s;}
+.notify-btn:hover{background:var(--gold-light);}
+
+/* FOOTER */
+footer{background:#030200;padding:48px 70px;display:flex;flex-direction:column;align-items:center;gap:16px;border-top:1px solid #0f0c06;z-index:2;position:relative;}
+.f-logo{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:300;letter-spacing:8px;text-transform:uppercase;color:#111008;}
+.f-logo em{color:var(--gold);font-style:italic;}
+.f-links{display:flex;gap:28px;list-style:none;}
+.f-links a{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:#181208;text-decoration:none;transition:color 0.3s;}
+.f-links a:hover{color:var(--gold);}
+.f-copy{font-size:9px;color:#111008;letter-spacing:1px;text-transform:uppercase;}
+
+.reveal{opacity:0;transform:translateY(24px);transition:opacity 0.85s ease,transform 0.85s ease;}
+.reveal.on{opacity:1;transform:none;}
+
+#three-sec{display:flex;align-items:center;justify-content:center;}
+
+@media(max-width:768px){
+  nav{padding:20px 24px;}
+  .nav-links{display:none;}
+  #story,#tl,#menu,#opening{padding:80px 24px;}
+  .story-wrap{grid-template-columns:1fr;gap:40px;}
+  .story-left{position:static;}
+  .menu-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cur"></div>
+<div class="cursor-ring" id="curRing"></div>
+<canvas id="bg-canvas"></canvas>
+
+<!-- Particles -->
+<div class="particle" style="--x:5%;--dur:9s;--delay:0s"></div>
+<div class="particle" style="--x:15%;--dur:11s;--delay:1.5s"></div>
+<div class="particle" style="--x:28%;--dur:8s;--delay:3s"></div>
+<div class="particle" style="--x:42%;--dur:12s;--delay:0.5s"></div>
+<div class="particle" style="--x:58%;--dur:10s;--delay:2.2s"></div>
+<div class="particle" style="--x:70%;--dur:9s;--delay:4s"></div>
+<div class="particle" style="--x:82%;--dur:11s;--delay:1.8s"></div>
+<div class="particle" style="--x:92%;--dur:8.5s;--delay:2.8s"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo"><em>The</em> Mango Lab</div>
+  <ul class="nav-links">
+    <li><a href="#story">Our Story</a></li>
+    <li><a href="#tl">Journey</a></li>
+    <li><a href="#menu">Menu</a></li>
+    <li><a href="#opening">Opening</a></li>
+  </ul>
+  <a href="#opening" class="nav-btn">Get Notified</a>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-content">
+    <div class="hero-badge">
+      <div class="h-dot"></div>
+      <span class="h-badge-text">Opening 2027 · Lingampally, Hyderabad</span>
+    </div>
+    <div style="margin:0 auto 18px;display:flex;justify-content:center;">
+      <svg width="54" height="62" viewBox="0 0 52 60" fill="none" style="filter:drop-shadow(0 0 18px rgba(212,165,53,0.35))">
+        <path d="M26 4C26 4 8 14 8 34C8 46 16 56 26 58C36 56 44 46 44 34C44 14 26 4 26 4Z" fill="none" stroke="#D4A535" stroke-width="1"/>
+        <path d="M26 10C26 10 13 18 13 34C13 44 19 52 26 54C33 52 39 44 39 34C39 18 26 10 26 10Z" fill="rgba(212,165,53,0.06)"/>
+        <path d="M26 4C26 4 28 0 34 1C38 2 40 5 38 8C35 6 30 5 26 4Z" fill="none" stroke="#D4A535" stroke-width="1"/>
+        <path d="M26 4C24 2 26 0 26 0" stroke="#D4A535" stroke-width="0.8" stroke-linecap="round"/>
+        <path d="M20 28C20 28 22 38 26 44" stroke="#D4A535" stroke-width="0.5" stroke-linecap="round" opacity="0.4"/>
+        <path d="M32 28C32 28 30 38 26 44" stroke="#D4A535" stroke-width="0.5" stroke-linecap="round" opacity="0.4"/>
+        <circle cx="26" cy="20" r="1.5" fill="#D4A535" opacity="0.6"/>
+      </svg>
+    </div>
+    <span class="hero-the">The</span>
+    <span class="hero-mango">Mango</span>
+    <div class="hero-rule"><div class="hr-line"></div><div class="hr-diamond"></div><div class="hr-line"></div></div>
+    <span class="hero-lab">Lab</span>
+    <p class="hero-tagline">Born in a kitchen. Built for Hyderabad.</p>
+  </div>
+  <div class="scroll-hint">
+    <span class="scroll-hint-text">Scroll</span>
+    <div class="scroll-hint-line"></div>
+  </div>
+</section>
+
+<!-- STORY -->
+<section id="story">
+  <div class="story-wrap">
+    <div class="story-left reveal">
+      <div class="story-num">01</div>
+      <h2 class="story-h">A kitchen.<br>A mango.<br>A <em>moment.</em></h2>
+      <div class="brothers">
+        <div class="bro">
+          <div class="av av-p">P</div>
+          <div>
+            <div class="bro-name">Bala Prasoon Goud</div>
+            <div class="bro-role">Co-Founder · The Mango Lab</div>
+          </div>
+        </div>
+        <div class="bro">
+          <div class="av av-b">B</div>
+          <div>
+            <div class="bro-name">Bharath Kumar Goud</div>
+            <div class="bro-role">Co-Founder · The Mango Lab</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="story-right reveal" style="transition-delay:0.2s">
+      <div class="eyebrow"><div class="ey-l" style="background:#8B6914"></div><span class="ey-t" style="color:#8B6914">The Founding Story</span></div>
+
+      <p class="sp">It was an ordinary Sunday afternoon in their Hyderabad home. The ceiling fan hummed overhead, the kitchen smelled of ripe summer fruit, and <strong>Bala Prasoon</strong> was doing what the Goud brothers always did on lazy weekends — just <em>making things</em>, without any real plan.</p>
+
+      <p class="sp">There were a couple of ripe <em>Banganapalli mangoes</em> on the counter. A blender. Some leftover cream in the fridge. He started blending, almost absentmindedly — and then <strong>Bharath Kumar</strong> walked in, curious. "What are you making?" Prasoon shrugged. "A smoothie, I think." But then he reached for the cream. Then the ice. Then remembered the sago from last week's kheer sitting in the pantry.</p>
+
+      <div class="pq">
+        <p class="pq-t">"We looked at each other and said the same thing at the same time — why hasn't anyone done this in Hyderabad?"</p>
+        <p class="pq-a">— Bala Prasoon Goud, Co-Founder</p>
+      </div>
+
+      <p class="sp">Twenty minutes later, they were both standing over something that had no name yet. It tasted like <em>the best summer of their childhood</em> — cold, deeply mango, creamy with just enough texture to make every spoonful feel like a discovery. They looked at each other. Then they made it again. And again.</p>
+
+      <p class="sp">Friends who tasted it couldn't stop. Family members started calling ahead — <em>"Are you making the mango thing this weekend?"</em> Word spread through their circle the way only truly good food does — quietly, then all at once. That's when the brothers understood: this wasn't just a recipe. <strong>This was the beginning of something real.</strong></p>
+
+      <p class="sp">Today, Bala Prasoon and Bharath Kumar are saving patiently — working toward <strong>₹30 lakhs, entirely on their own</strong> — to open The Mango Lab in Lingampally and let all of Hyderabad taste what started on that unremarkable Sunday afternoon in their kitchen.</p>
+
+      <div class="story-tag">
+        <span>🥭</span>
+        <span>Opening 2027 · Lingampally, Hyderabad</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TIMELINE -->
+<section id="tl">
+  <div class="tl-inner">
+    <div class="eyebrow" style="margin-bottom:18px"><div class="ey-l" style="background:var(--gold)"></div><span class="ey-t" style="color:var(--gold)">The Journey</span></div>
+    <h2 class="sec-title reveal">From <em>kitchen</em><br>to Hyderabad.</h2>
+    <p class="sec-sub reveal">Every milestone, every step</p>
+    <div class="tl-list">
+      <div class="tl-item">
+        <div class="tl-yr">2024</div>
+        <div class="tl-mid"><div class="tl-dot"></div><div class="tl-vl"></div></div>
+        <div><div class="tl-ev">The Accidental Recipe</div><div class="tl-de">A lazy Sunday, ripe Banganapalli mangoes, and a blender. Prasoon experiments — Bharath tastes it — they both know this is something the city hasn't seen yet.</div></div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-yr">2024</div>
+        <div class="tl-mid"><div class="tl-dot"></div><div class="tl-vl"></div></div>
+        <div><div class="tl-ev">26 Recipes Perfected</div><div class="tl-de">Weeks of experimenting at home. Mango sticky rice, crepe cake, warm almond soup, rose pistachio mochi. A full menu of 26 desserts — built and tasted in their own kitchen.</div></div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-yr">2025</div>
+        <div class="tl-mid"><div class="tl-dot"></div><div class="tl-vl"></div></div>
+        <div><div class="tl-ev">The Brand Takes Shape</div><div class="tl-de">Logo designed. Website built. Menu crafted. The Mango Lab begins to exist beyond their kitchen — a name, a vision, and a plan to bring it to Lingampally.</div></div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-yr">2025–26</div>
+        <div class="tl-mid"><div class="tl-dot"></div><div class="tl-vl"></div></div>
+        <div><div class="tl-ev">Saving Every Rupee</div><div class="tl-de">No shortcuts. No loans. Two brothers working hard, spending wisely, saving toward ₹30 lakhs to open debt-free and on their own terms.</div></div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-yr">2027</div>
+        <div class="tl-mid"><div class="tl-dot" style="background:var(--gold-light);box-shadow:0 0 22px var(--gold);width:14px;height:14px;"></div></div>
+        <div><div class="tl-ev" style="color:var(--gold-light)">The Doors Open 🥭</div><div class="tl-de">Lingampally, Hyderabad. The Mango Lab opens. What began as a smoothie on a Sunday afternoon finally meets the city it was always meant for.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3D SECTION -->
+<section id="three-sec">
+  <canvas id="mango-canvas"></canvas>
+  <div class="three-txt">
+    <h3>Crafted With Love</h3>
+    <p>26 Desserts · Inspired by the World · Rooted in India</p>
+  </div>
+</section>
+
+<!-- MENU PREVIEW -->
+<section id="menu">
+  <div class="menu-inner">
+    <div class="eyebrow"><div class="ey-l" style="background:#8B6914"></div><span class="ey-t" style="color:#8B6914">A Taste of What's Coming</span></div>
+    <h2 class="sec-title reveal" style="color:var(--text);">The <em>Menu</em> Awaits</h2>
+    <p class="reveal" style="font-size:10px;letter-spacing:3px;text-transform:uppercase;color:#aaa;margin-top:6px;margin-bottom:0;">26 Carefully Crafted Desserts · Opening 2027</p>
+    <div class="menu-grid reveal">
+      <div class="mi"><div><div class="mi-num">TML · 01</div><div class="mi-name">Kesar Mango Sundae</div><div class="mi-tel">కేసర్ మామిడి సండే</div><div class="mi-desc">Kesar mango blend · ice cream · sago pearls · sweet lime</div></div><div><div class="mi-price">₹220</div><span class="mi-badge bg">Bestseller</span></div></div>
+      <div class="mi"><div><div class="mi-num">TML · 09</div><div class="mi-name">Mango Coconut Sticky Rice</div><div class="mi-tel">మామిడి కొబ్బరి స్టిక్కీ రైస్</div><div class="mi-desc">Coconut sticky rice · fresh mango slices · mango ice cream</div></div><div><div class="mi-price">₹240</div><span class="mi-badge bg">Chef's Pick</span></div></div>
+      <div class="mi"><div><div class="mi-num">TML · 21</div><div class="mi-name">Mango Mille Crepe Cake</div><div class="mi-tel">మామిడి మిల్లే క్రెప్ కేక్</div><div class="mi-desc">20-layer mango crepe · light whipped cream · visually stunning</div></div><div><div class="mi-price">₹280</div><span class="mi-badge bg">Signature</span></div></div>
+      <div class="mi"><div><div class="mi-num">TML · 12</div><div class="mi-name">Warm Almond Pudding</div><div class="mi-tel">వెచ్చని బాదం పుడ్డింగ్</div><div class="mi-desc">Silky warm almond paste · soft mochi balls · comforting</div></div><div><div class="mi-price">₹175</div><span class="mi-badge bv">Loved</span></div></div>
+    </div>
+    <p class="reveal" style="text-align:center;margin-top:34px;font-size:10px;letter-spacing:3px;color:#aaa;text-transform:uppercase;">Full menu of 26 desserts · Available at opening · Lingampally 2027</p>
+  </div>
+</section>
+
+<!-- OPENING -->
+<section id="opening">
+  <div class="eyebrow" style="justify-content:center;margin-bottom:18px"><div class="ey-l"></div><span class="ey-t">Coming Soon</span><div class="ey-l"></div></div>
+  <p class="open-label">Opening Year</p>
+  <div class="open-yr reveal">2027</div>
+  <p class="open-loc">Lingampally · Hyderabad · Telangana</p>
+
+  <div class="prog reveal">
+    <div class="prog-head"><span class="prog-label">Dream Fund · Self-Funded Journey</span><span class="prog-amt">Target: ₹30 Lakhs</span></div>
+    <div class="prog-bg"><div class="prog-fill"></div></div>
+    <div class="prog-foot"><span class="prog-ft">Started · 2025</span><span class="prog-ft">Open Doors · 2027 🥭</span></div>
+  </div>
+
+  <div class="notify-wrap reveal">
+    <span class="notify-label">Be the first to know when we open</span>
+    <div class="notify-row">
+      <input class="notify-input" type="email" placeholder="your@email.com">
+      <button class="notify-btn" onclick="this.textContent='✓ We\'ll let you know!'">Notify Me</button>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="f-logo"><em>The</em> Mango Lab</div>
+  <ul class="f-links">
+    <li><a href="#story">Story</a></li>
+    <li><a href="#tl">Journey</a></li>
+    <li><a href="#menu">Menu</a></li>
+    <li><a href="#opening">Opening</a></li>
+    <li><a href="#">Instagram</a></li>
+  </ul>
+  <p class="f-copy">© 2025 The Mango Lab · Founded by Bala Prasoon Goud & Bharath Kumar Goud · Hyderabad</p>
+</footer>
+
+<script>
+// ── CURSOR ──
+const cur=document.getElementById('cur'),ring=document.getElementById('curRing');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur.style.left=mx+'px';cur.style.top=my+'px';});
+(function loop(){rx+=(mx-rx)*0.1;ry+=(my-ry)*0.1;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(loop);})();
+document.querySelectorAll('a,button,input,.mi,.bro').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{cur.style.transform='translate(-50%,-50%) scale(2.5)';ring.style.width='54px';ring.style.height='54px';ring.style.opacity='0.25';});
+  el.addEventListener('mouseleave',()=>{cur.style.transform='translate(-50%,-50%) scale(1)';ring.style.width='36px';ring.style.height='36px';ring.style.opacity='1';});
+});
+
+// ── BG THREE.JS ──
+(function(){
+  const canvas=document.getElementById('bg-canvas');
+  const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.setSize(innerWidth,innerHeight);
+  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,100);
+  camera.position.z=5;
+
+  // Star field
+  const sg=new THREE.BufferGeometry();
+  const sc=1000,sp=new Float32Array(sc*3);
+  for(let i=0;i<sc*3;i++) sp[i]=(Math.random()-0.5)*40;
+  sg.setAttribute('position',new THREE.BufferAttribute(sp,3));
+  const sm=new THREE.PointsMaterial({color:0xD4A535,size:0.012,transparent:true,opacity:0.35});
+  const stars=new THREE.Points(sg,sm);
+  scene.add(stars);
+
+  // Floating orbs
+  const orbConf=[
+    {p:[3,2,-4],c:0xD4A535,s:0.9,sp:0.28},
+    {p:[-4,-1,-5],c:0x8B6914,s:0.55,sp:0.18},
+    {p:[0.5,3.5,-6],c:0xF5E6C8,s:0.3,sp:0.38},
+    {p:[-2,0.5,-3],c:0xE8C060,s:0.2,sp:0.46},
+    {p:[4,-2.5,-4],c:0xC8952A,s:0.65,sp:0.22},
+  ];
+  const orbGeo=new THREE.SphereGeometry(1,24,24);
+  const orbs=orbConf.map(d=>{
+    const m=new THREE.MeshBasicMaterial({color:d.c,transparent:true,opacity:0.025});
+    const mesh=new THREE.Mesh(orbGeo,m);
+    mesh.scale.setScalar(d.s);
+    mesh.position.set(...d.p);
+    scene.add(mesh);
+    return {...d,mesh};
+  });
+
+  let mouseX=0;
+  document.addEventListener('mousemove',e=>mouseX=(e.clientX/innerWidth-0.5)*2);
+  window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+
+  let t=0;
+  function animate(){
+    requestAnimationFrame(animate); t+=0.005;
+    stars.rotation.y=t*0.04+mouseX*0.02;
+    stars.rotation.x=t*0.015;
+    orbs.forEach((o,i)=>{
+      o.mesh.position.y=o.p[1]+Math.sin(t*o.sp+i)*0.6;
+      o.mesh.position.x=o.p[0]+Math.cos(t*o.sp*0.6+i)*0.4;
+    });
+    renderer.render(scene,camera);
+  }
+  animate();
+})();
+
+// ── MANGO 3D SECTION ──
+(function(){
+  const canvas=document.getElementById('mango-canvas');
+  const wrap=document.getElementById('three-sec');
+  const w=wrap.offsetWidth,h=wrap.offsetHeight;
+  const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.setSize(w,h);
+  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(50,w/h,0.1,100);
+  camera.position.z=4.5;
+
+  // Main wireframe mango shape (elongated sphere)
+  const mg=new THREE.SphereGeometry(1.1,10,10);
+  mg.scale(0.78,1.12,0.78);
+  const mm=new THREE.MeshBasicMaterial({color:0xD4A535,wireframe:true,transparent:true,opacity:0.14});
+  const mango=new THREE.Mesh(mg,mm);
+  scene.add(mango);
+
+  // Inner glow
+  const ig=new THREE.SphereGeometry(0.75,16,16);
+  ig.scale(0.78,1.12,0.78);
+  const im=new THREE.MeshBasicMaterial({color:0xD4A535,transparent:true,opacity:0.025});
+  scene.add(new THREE.Mesh(ig,im));
+
+  // Orbiting rings
+  [[1.9,0],[2.4,0.4],[2.9,0.8]].forEach(([r,rx])=>{
+    const rg=new THREE.TorusGeometry(r,0.006,2,90);
+    const rm=new THREE.MeshBasicMaterial({color:0xD4A535,transparent:true,opacity:0.08});
+    const ring=new THREE.Mesh(rg,rm);
+    ring.rotation.x=Math.PI/2+rx;
+    scene.add(ring);
+  });
+
+  // Orbiting dots
+  const dg=new THREE.SphereGeometry(0.045,8,8);
+  const dm=new THREE.MeshBasicMaterial({color:0xE8C060});
+  const dots=Array.from({length:14},(_,i)=>({
+    mesh:new THREE.Mesh(dg,dm),
+    angle:i*(Math.PI*2/14),
+    r:1.85+Math.random()*1.1,
+    spd:0.28+Math.random()*0.35,
+    y:(Math.random()-0.5)*2.2
+  }));
+  dots.forEach(d=>scene.add(d.mesh));
+
+  // Second layer outer dots
+  const dg2=new THREE.SphereGeometry(0.025,6,6);
+  const dm2=new THREE.MeshBasicMaterial({color:0x8B6914,transparent:true,opacity:0.6});
+  const dots2=Array.from({length:20},(_,i)=>({
+    mesh:new THREE.Mesh(dg2,dm2),
+    angle:i*(Math.PI*2/20)+1,
+    r:2.5+Math.random()*0.8,
+    spd:0.15+Math.random()*0.2,
+    y:(Math.random()-0.5)*3
+  }));
+  dots2.forEach(d=>scene.add(d.mesh));
+
+  let mouseX2=0;
+  wrap.addEventListener('mousemove',e=>mouseX2=(e.clientX/innerWidth-0.5)*2);
+  window.addEventListener('resize',()=>{
+    const nw=wrap.offsetWidth,nh=wrap.offsetHeight;
+    camera.aspect=nw/nh;camera.updateProjectionMatrix();renderer.setSize(nw,nh);
+  });
+
+  let t=0;
+  function anim(){
+    requestAnimationFrame(anim); t+=0.007;
+    mango.rotation.y=t*0.38;
+    mango.rotation.x=Math.sin(t*0.28)*0.18;
+
+    // Rings rotate
+    scene.children.forEach(c=>{
+      if(c.geometry && c.geometry.type==='TorusGeometry'){
+        c.rotation.z+=0.003;
+        c.rotation.y=mouseX2*0.3+t*0.05;
+      }
+    });
+
+    dots.forEach(d=>{
+      d.angle+=d.spd*0.01;
+      d.mesh.position.set(Math.cos(d.angle)*d.r, d.y+Math.sin(t*0.5+d.angle)*0.35, Math.sin(d.angle)*d.r);
+    });
+    dots2.forEach(d=>{
+      d.angle+=d.spd*0.01;
+      d.mesh.position.set(Math.cos(d.angle)*d.r, d.y+Math.cos(t*0.3+d.angle)*0.5, Math.sin(d.angle)*d.r);
+    });
+
+    renderer.render(scene,camera);
+  }
+  anim();
+})();
+
+// ── SCROLL REVEAL ──
+const allReveal=document.querySelectorAll('.reveal,.tl-item');
+const io=new IntersectionObserver(entries=>{
+  entries.forEach((e,i)=>{
+    if(e.isIntersecting) setTimeout(()=>e.target.classList.add('on'),i*90);
+  });
+},{threshold:0.1});
+allReveal.forEach(el=>io.observe(el));
+</script>
+</body>
+</html>
